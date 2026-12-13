@@ -5,13 +5,21 @@ class LevelConfig {
   final int level;
   final int size; // grid boyutu (size x size)
   final int cellCount; // başlangıçtaki dolu hücre sayısı
-  final int target; // tek kalan hücrenin değeri (2'nin kuvveti olmalı)
+  final int target; // tek kalan hücrenin değeri
+
+  /// Tahtada bulunabilecek çarpan topları (ör. [2, 3] → ×2 ve ×3).
+  final List<int> multipliers;
+
+  /// Tahtaya konacak çarpan topu sayısı.
+  final int multiplierCount;
 
   const LevelConfig({
     required this.level,
     required this.size,
     required this.cellCount,
     required this.target,
+    this.multipliers = const [],
+    this.multiplierCount = 0,
   });
 
   /// Sabit tohum: aynı seviye herkeste aynı bulmacayı üretir.
@@ -104,4 +112,57 @@ const List<LevelConfig> levels = [
   LevelConfig(level: 48, size: 7, cellCount: 33, target: 8192),
   LevelConfig(level: 49, size: 7, cellCount: 33, target: 8192),
   LevelConfig(level: 50, size: 7, cellCount: 34, target: 8192),
+  // 5x5 Çarpma başlıyor: ×2
+  LevelConfig(level: 51, size: 5, cellCount: 13, target: 1024, multipliers: [2], multiplierCount: 1),
+  LevelConfig(level: 52, size: 5, cellCount: 13, target: 1024, multipliers: [2], multiplierCount: 1),
+  LevelConfig(level: 53, size: 5, cellCount: 13, target: 1024, multipliers: [2], multiplierCount: 1),
+  LevelConfig(level: 54, size: 5, cellCount: 14, target: 1024, multipliers: [2], multiplierCount: 1),
+  LevelConfig(level: 55, size: 5, cellCount: 14, target: 1024, multipliers: [2], multiplierCount: 1),
+  LevelConfig(level: 56, size: 5, cellCount: 14, target: 2048, multipliers: [2], multiplierCount: 2),
+  LevelConfig(level: 57, size: 5, cellCount: 15, target: 2048, multipliers: [2], multiplierCount: 2),
+  LevelConfig(level: 58, size: 5, cellCount: 15, target: 2048, multipliers: [2], multiplierCount: 2),
+  LevelConfig(level: 59, size: 5, cellCount: 15, target: 2048, multipliers: [2], multiplierCount: 2),
+  LevelConfig(level: 60, size: 5, cellCount: 16, target: 2048, multipliers: [2], multiplierCount: 2),
+  // 6x6 ×2 ve ×3
+  LevelConfig(level: 61, size: 6, cellCount: 18, target: 3072, multipliers: [2, 3], multiplierCount: 2),
+  LevelConfig(level: 62, size: 6, cellCount: 18, target: 6144, multipliers: [2, 3], multiplierCount: 2),
+  LevelConfig(level: 63, size: 6, cellCount: 18, target: 3072, multipliers: [2, 3], multiplierCount: 2),
+  LevelConfig(level: 64, size: 6, cellCount: 19, target: 6144, multipliers: [2, 3], multiplierCount: 2),
+  LevelConfig(level: 65, size: 6, cellCount: 19, target: 3072, multipliers: [2, 3], multiplierCount: 2),
+  LevelConfig(level: 66, size: 6, cellCount: 19, target: 6144, multipliers: [2, 3], multiplierCount: 2),
+  LevelConfig(level: 67, size: 6, cellCount: 20, target: 3072, multipliers: [2, 3], multiplierCount: 2),
+  LevelConfig(level: 68, size: 6, cellCount: 20, target: 6144, multipliers: [2, 3], multiplierCount: 2),
+  LevelConfig(level: 69, size: 6, cellCount: 20, target: 3072, multipliers: [2, 3], multiplierCount: 3),
+  LevelConfig(level: 70, size: 6, cellCount: 21, target: 6144, multipliers: [2, 3], multiplierCount: 3),
+  LevelConfig(level: 71, size: 6, cellCount: 21, target: 3072, multipliers: [2, 3], multiplierCount: 3),
+  LevelConfig(level: 72, size: 6, cellCount: 21, target: 6144, multipliers: [2, 3], multiplierCount: 3),
+  LevelConfig(level: 73, size: 6, cellCount: 22, target: 3072, multipliers: [2, 3], multiplierCount: 3),
+  LevelConfig(level: 74, size: 6, cellCount: 22, target: 6144, multipliers: [2, 3], multiplierCount: 3),
+  LevelConfig(level: 75, size: 6, cellCount: 22, target: 3072, multipliers: [2, 3], multiplierCount: 3),
+  // 7x7 Efsane: ×2, ×3 ve ×4
+  LevelConfig(level: 76, size: 7, cellCount: 25, target: 6144, multipliers: [2, 3, 4], multiplierCount: 3),
+  LevelConfig(level: 77, size: 7, cellCount: 25, target: 12288, multipliers: [2, 3, 4], multiplierCount: 3),
+  LevelConfig(level: 78, size: 7, cellCount: 25, target: 6144, multipliers: [2, 3, 4], multiplierCount: 3),
+  LevelConfig(level: 79, size: 7, cellCount: 26, target: 12288, multipliers: [2, 3, 4], multiplierCount: 3),
+  LevelConfig(level: 80, size: 7, cellCount: 26, target: 6144, multipliers: [2, 3, 4], multiplierCount: 3),
+  LevelConfig(level: 81, size: 7, cellCount: 26, target: 12288, multipliers: [2, 3, 4], multiplierCount: 3),
+  LevelConfig(level: 82, size: 7, cellCount: 27, target: 6144, multipliers: [2, 3, 4], multiplierCount: 3),
+  LevelConfig(level: 83, size: 7, cellCount: 27, target: 12288, multipliers: [2, 3, 4], multiplierCount: 3),
+  LevelConfig(level: 84, size: 7, cellCount: 27, target: 6144, multipliers: [2, 3, 4], multiplierCount: 3),
+  LevelConfig(level: 85, size: 7, cellCount: 28, target: 12288, multipliers: [2, 3, 4], multiplierCount: 4),
+  LevelConfig(level: 86, size: 7, cellCount: 28, target: 6144, multipliers: [2, 3, 4], multiplierCount: 4),
+  LevelConfig(level: 87, size: 7, cellCount: 28, target: 12288, multipliers: [2, 3, 4], multiplierCount: 4),
+  LevelConfig(level: 88, size: 7, cellCount: 29, target: 6144, multipliers: [2, 3, 4], multiplierCount: 4),
+  LevelConfig(level: 89, size: 7, cellCount: 29, target: 12288, multipliers: [2, 3, 4], multiplierCount: 4),
+  LevelConfig(level: 90, size: 7, cellCount: 29, target: 6144, multipliers: [2, 3, 4], multiplierCount: 4),
+  LevelConfig(level: 91, size: 7, cellCount: 30, target: 12288, multipliers: [2, 3, 4], multiplierCount: 4),
+  LevelConfig(level: 92, size: 7, cellCount: 30, target: 6144, multipliers: [2, 3, 4], multiplierCount: 4),
+  LevelConfig(level: 93, size: 7, cellCount: 30, target: 12288, multipliers: [2, 3, 4], multiplierCount: 4),
+  LevelConfig(level: 94, size: 7, cellCount: 31, target: 6144, multipliers: [2, 3, 4], multiplierCount: 5),
+  LevelConfig(level: 95, size: 7, cellCount: 31, target: 12288, multipliers: [2, 3, 4], multiplierCount: 5),
+  LevelConfig(level: 96, size: 7, cellCount: 31, target: 6144, multipliers: [2, 3, 4], multiplierCount: 5),
+  LevelConfig(level: 97, size: 7, cellCount: 32, target: 12288, multipliers: [2, 3, 4], multiplierCount: 5),
+  LevelConfig(level: 98, size: 7, cellCount: 32, target: 6144, multipliers: [2, 3, 4], multiplierCount: 5),
+  LevelConfig(level: 99, size: 7, cellCount: 32, target: 12288, multipliers: [2, 3, 4], multiplierCount: 5),
+  LevelConfig(level: 100, size: 7, cellCount: 33, target: 6144, multipliers: [2, 3, 4], multiplierCount: 5),
 ];

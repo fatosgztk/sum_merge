@@ -19,6 +19,7 @@ import '../widgets/difficulty_chip.dart';
 import '../widgets/particle_burst.dart';
 import '../widgets/star_row.dart';
 import '../widgets/sunset_background.dart';
+import 'coming_soon_screen.dart';
 
 class _Burst {
   final int id;
@@ -77,6 +78,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   int? _bestSeconds;
   bool _tutorialActive = false;
+  bool _hintBusy = false;
 
   final Stopwatch _stopwatch = Stopwatch();
   Timer? _ticker;
@@ -295,8 +297,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _startClock();
   }
 
-  void _showHint() {
-    if (_finished || _dragIndex != null) return;
+  Future<void> _showHint() async {
+    if (_finished || _dragIndex != null || _hintBusy) return;
     if (!Wallet.instance.canAffordHint) {
       Haptics.heavy();
       SoundFx.instance.wrong();
@@ -305,44 +307,58 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       return;
     }
 
+    final askedKey = _game.boardKey;
     final before = List<int?>.of(_game.cells);
-    var hint = _game.findHint();
-    int rewound = 0;
-    if (hint.status == HintStatus.noSolution) {
-      // Çıkmaz: hâlâ çözümü olan son hamleye geri sar.
-      rewound = _game.rewindToSolvable();
-      hint = _game.findHint();
-    }
-
     setState(() {
+      _hintBusy = true;
       _clearHint();
+    });
+
+    HintResult result;
+    try {
+      result = await _game.findHintAsync();
+    } catch (_) {
+      result = const HintResult(Hint(HintStatus.tooHard));
+    }
+    if (!mounted) return;
+    setState(() => _hintBusy = false);
+    if (_finished) return;
+
+    // Arama sürerken oyuncu hamle yaptıysa sonuç eskidi; yıldız harcanmaz.
+    if (!_game.applyHintResult(result, askedKey)) return;
+
+    final move = result.hint.move;
+    final rewound = result.rewindSteps;
+    setState(() {
       // Geri sarmada değişen hücreler "pop" yapsın.
       for (int i = 0; i < _game.cells.length; i++) {
         if (_game.cells[i] != null && _game.cells[i] != before[i]) {
           _popTokens[i] = (_popTokens[i] ?? 0) + 1;
         }
       }
-      if (hint.status == HintStatus.found) {
-        _hintFrom = hint.move!.from;
-        _hintTo = hint.move!.to;
+      if (move != null) {
+        _hintFrom = move.from;
+        _hintTo = move.to;
       }
     });
 
-    final rewindNote = rewound > 0 ? 'Çıkmaza girmiştin, $rewound hamle geri alındı. ' : '';
-    switch (hint.status) {
-      case HintStatus.found:
-        Wallet.instance.spend(Wallet.hintCost);
-        _hintController.repeat();
-        if (rewound > 0) {
-          SoundFx.instance.rewind();
-          _showMessage('${rewindNote}İpucu gösteriliyor.');
-        } else {
-          SoundFx.instance.hint();
-        }
-      case HintStatus.noSolution:
-        _showMessage('${rewindNote}İpucu bulunamadı, yeniden başlamayı dene.');
-      case HintStatus.tooHard:
-        _showMessage('${rewindNote}Şu an ipucu bulunamadı. Birkaç hamle yapıp tekrar dene.');
+    if (move == null) {
+      _showMessage(result.hint.status == HintStatus.noSolution
+          ? 'İpucu bulunamadı, yeniden başlamayı dene.'
+          : 'Şu an ipucu bulunamadı. Birkaç hamle yapıp tekrar dene.');
+      return;
+    }
+
+    Wallet.instance.spend(Wallet.hintCost);
+    _hintController.repeat();
+    if (rewound > 0) {
+      SoundFx.instance.rewind();
+      _showMessage(result.hint.status == HintStatus.noSolution
+          ? 'Çıkmaza girmiştin, $rewound hamle geri alındı. İpucu gösteriliyor.'
+          : 'Bu durumdan kesin bir yol bulunamadı. Çözümü garanti olan '
+              'duruma $rewound hamle geri alındı, ipucu gösteriliyor.');
+    } else {
+      SoundFx.instance.hint();
     }
   }
 
@@ -385,7 +401,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   ) {
     final config = widget.config;
     final isLast = config.level >= levels.length;
-    // Son seviyeden sonra başa döner.
+    // Son seviyeden sonra "Yakında" ekranı açılır (oradan başa dönülür).
     final nextConfig = levels[config.level % levels.length];
 
     showDialog<void>(
@@ -504,14 +520,20 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                         Navigator.of(dialogContext).pop();
                         Navigator.of(context).pushReplacement(
                           MaterialPageRoute(
-                            builder: (_) => GameScreen(
-                              config: nextConfig,
-                              onLevelComplete: widget.onLevelComplete,
-                            ),
+                            // Son seviyeden sonra "Yakında" ekranı gelir,
+                            // oradan baştan başlanabilir.
+                            builder: (_) => isLast
+                                ? ComingSoonScreen(
+                                    onLevelComplete: widget.onLevelComplete,
+                                  )
+                                : GameScreen(
+                                    config: nextConfig,
+                                    onLevelComplete: widget.onLevelComplete,
+                                  ),
                           ),
                         );
                       },
-                      child: Text(isLast ? 'Baştan başla' : 'Sonraki'),
+                      child: const Text('Sonraki'),
                     ),
                   ),
                 ],
@@ -836,17 +858,33 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       child: CandyButton(
                         color: AppColors.hintYellow,
                         onPressed: _finished ? null : _showHint,
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.lightbulb_rounded),
-                            SizedBox(width: 6),
-                            Text('İpucu'),
-                            SizedBox(width: 6),
-                            Icon(Icons.stars_rounded, size: 16),
-                            Text('50', style: TextStyle(fontSize: 13)),
-                          ],
-                        ),
+                        child: _hintBusy
+                            ? const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: AppColors.plum,
+                                    ),
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text('Aranıyor...'),
+                                ],
+                              )
+                            : const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.lightbulb_rounded),
+                                  SizedBox(width: 6),
+                                  Text('İpucu'),
+                                  SizedBox(width: 6),
+                                  Icon(Icons.stars_rounded, size: 16),
+                                  Text('50', style: TextStyle(fontSize: 13)),
+                                ],
+                              ),
                       ),
                     ),
                     const SizedBox(width: 10),

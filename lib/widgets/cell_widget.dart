@@ -27,6 +27,13 @@ Color cellColor(int value) => _palette[_paletteIndex(value)];
 Color cellTextColor(int value) =>
     _paletteIndex(value) >= 4 ? Colors.white : const Color(0xFF6B3A1E);
 
+/// Çarpan toplarının (×2, ×3, ×4) kendi renkleri.
+Color multiplierColor(int value) => switch (-value) {
+      2 => const Color(0xFF1FB89A),
+      3 => const Color(0xFF3F8EF5),
+      _ => const Color(0xFF8E5BFF),
+    };
+
 class CellWidget extends StatefulWidget {
   final int? value;
   final double size;
@@ -119,13 +126,19 @@ class _CellWidgetState extends State<CellWidget> with TickerProviderStateMixin {
       );
     }
 
-    final color = cellColor(value);
-    final rim = Color.lerp(color, Colors.black, 0.2)!;
-    final textColor = cellTextColor(value);
+    // Çarpan topu: beyaz şeker top, üstünde renkli "×3" yazısı.
+    final isMultiplier = value < 0;
+    final accent = isMultiplier ? multiplierColor(value) : null;
+    final color = isMultiplier ? const Color(0xFFFFFBFE) : cellColor(value);
+    final rim = isMultiplier
+        ? Color.lerp(accent, Colors.black, 0.1)!
+        : Color.lerp(color, Colors.black, 0.2)!;
+    final textColor = isMultiplier ? accent! : cellTextColor(value);
+    final label = isMultiplier ? '×${-value}' : '$value';
     final diameter = widget.size * 0.8;
     final lift = widget.isDragging ? 1.12 : (widget.isValidTarget ? 1.08 : 1.0);
 
-    Color borderColor = Colors.transparent;
+    Color borderColor = isMultiplier ? accent! : Colors.transparent;
     if (widget.isValidTarget) borderColor = Colors.white;
     if (widget.isHint) borderColor = AppColors.hintYellow;
 
@@ -149,7 +162,9 @@ class _CellWidgetState extends State<CellWidget> with TickerProviderStateMixin {
               gradient: RadialGradient(
                 center: const Alignment(-0.35, -0.45),
                 radius: 1.0,
-                colors: [Color.lerp(color, Colors.white, 0.4)!, color],
+                colors: isMultiplier
+                    ? [Colors.white, Color.lerp(color, accent, 0.12)!]
+                    : [Color.lerp(color, Colors.white, 0.4)!, color],
               ),
               border: Border.all(color: borderColor, width: 4),
               boxShadow: [
@@ -158,7 +173,7 @@ class _CellWidgetState extends State<CellWidget> with TickerProviderStateMixin {
                   offset: Offset(0, widget.isDragging ? 6 : 4),
                 ),
                 BoxShadow(
-                  color: color.withValues(
+                  color: (accent ?? color).withValues(
                       alpha: widget.isDragging ? 0.6 : 0.35),
                   blurRadius: widget.isDragging ? 22 : 10,
                   offset: Offset(0, widget.isDragging ? 12 : 6),
@@ -185,7 +200,7 @@ class _CellWidgetState extends State<CellWidget> with TickerProviderStateMixin {
                   padding: EdgeInsets.all(diameter * 0.18),
                   child: FittedBox(
                     child: Text(
-                      '$value',
+                      label,
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: diameter * 0.42,

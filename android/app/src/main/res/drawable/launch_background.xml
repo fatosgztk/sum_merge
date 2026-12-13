@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Açılışta Flutter ilk kareyi çizene kadar görünen arka plan.
+     Oyunun gün batımı renkleri: beyaz ekran yerine bu görünür. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#FFFFC94D"
+                android:centerColor="#FFFF5FA2"
+                android:endColor="#FF8C6BFF"
+                android:type="linear" />
+        </shape>
+    </item>
 </layer-list>
